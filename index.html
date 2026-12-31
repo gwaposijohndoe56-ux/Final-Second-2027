@@ -17,14 +17,17 @@ p{color:#d9def5}small{color:#aeb6dc}
 (async()=>{
  const status=document.getElementById('status');
  try{
-  const response=await fetch('./site-source.gz.b64',{cache:'no-store'});
-  if(!response.ok) throw new Error('Site source file returned HTTP '+response.status);
-  const encoded=(await response.text()).trim();
+  const parts=await Promise.all(Array.from({length:5},async(_,i)=>{
+   const response=await fetch('./site-payload-'+(i+1)+'.txt',{cache:'no-store'});
+   if(!response.ok) throw new Error('Site source part '+(i+1)+' returned HTTP '+response.status);
+   return (await response.text()).trim();
+  }));
+  const encoded=parts.join('');
   const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
   if(typeof DecompressionStream==='undefined') throw new Error('This browser does not support gzip decompression. Please update your browser.');
   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
   const html=await new Response(stream).text();
-  if(!/^\s*<!doctype html>/i.test(html)) throw new Error('The site source could not be verified.');
+  if(!/^\\s*<!doctype html>/i.test(html)) throw new Error('The countdown source could not be verified.');
   document.open();document.write(html);document.close();
  }catch(error){
   status.textContent='Could not load the countdown: '+(error?.message||error);
